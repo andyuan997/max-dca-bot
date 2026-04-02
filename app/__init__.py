@@ -1,0 +1,1 @@
+"""MAX DCA bot package."""
