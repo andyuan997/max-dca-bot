@@ -2,6 +2,10 @@ services:
   bot:
     build:
       context: .
+    image: max-dca-bot:local
     env_file:
       - .env
+      - /Users/yuanweiqian/Desktop/加密貨幣研究/fwdi_monitor/.env
+    environment:
+      TZ: Asia/Taipei
     restart: unless-stopped
