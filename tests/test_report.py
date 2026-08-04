@@ -25,7 +25,7 @@ class ReportTest(unittest.TestCase):
             Decimal("4800"),
         )
 
-    def test_report_contains_staked_asset_and_ratios(self) -> None:
+    def test_report_only_contains_spot_asset_lines(self) -> None:
         snapshot = PortfolioSnapshot(
             created_at=datetime(2026, 8, 3, 9, 0, tzinfo=ZoneInfo("Asia/Taipei")),
             quote_currency="twd",
@@ -49,10 +49,19 @@ class ReportTest(unittest.TestCase):
 
         report = format_daily_report(snapshot)
 
-        self.assertIn("全帳戶淨值：約 NT$2,000.00", report)
-        self.assertIn("MAX：50 / 100（50.00%）", report)
-        self.assertIn("占全帳戶淨值：25.00%", report)
-        self.assertIn("Asia/Taipei", report)
+        self.assertEqual(
+            report,
+            "\n".join(
+                [
+                    "🪙 現貨資產",
+                    "• TWD 1,000 ≈ 約 NT$1,000.00",
+                    "• MAX 100 ≈ 約 NT$1,000.00",
+                    "  可用 50｜鎖定 0｜放貸/理財 50",
+                ]
+            ),
+        )
+        self.assertNotIn("全帳戶淨值", report)
+        self.assertNotIn("放貸／理財比例", report)
 
 
 if __name__ == "__main__":

@@ -74,6 +74,14 @@ def execute_daily_workflow(
 ) -> List[PurchaseResult]:
     results = execute_cycle(settings, client, started_at)
     for result in results:
+        if result.status != "success":
+            LOGGER.warning(
+                "Purchase was not confirmed successful; Telegram success notification skipped: "
+                "market=%s status=%s",
+                result.order.normalized_market,
+                result.status,
+            )
+            continue
         try:
             telegram.send_message(format_purchase_notification(result, started_at))
         except TelegramError:

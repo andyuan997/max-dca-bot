@@ -278,37 +278,7 @@ def find_conversion_rate(
 
 
 def format_daily_report(snapshot: PortfolioSnapshot) -> str:
-    net_worth = snapshot.net_worth
-    lines = [
-        "📊 MAX 每日資金日報",
-        f"🕘 {snapshot.created_at.strftime('%Y-%m-%d %H:%M')} ({timezone_label(snapshot.created_at)})",
-        "",
-        f"💰 全帳戶淨值：約 {format_money(net_worth, snapshot.quote_currency)}",
-        f"• 可用：{format_money(snapshot.spot_available_value, snapshot.quote_currency)} "
-        f"({format_ratio(snapshot.spot_available_value, net_worth)})",
-        f"• 鎖定（含掛單）：{format_money(snapshot.spot_locked_value, snapshot.quote_currency)} "
-        f"({format_ratio(snapshot.spot_locked_value, net_worth)})",
-        f"• 放貸／理財質押：{format_money(snapshot.spot_staked_value, snapshot.quote_currency)} "
-        f"({format_ratio(snapshot.spot_staked_value, net_worth)})",
-    ]
-
-    staked_positions = [
-        position for position in snapshot.spot_positions if position.staked != ZERO
-    ]
-    lines.extend(["", "📈 放貸／理財比例（MAX API: staked）"])
-    if staked_positions:
-        for position in staked_positions:
-            lines.append(
-                f"• {position.currency.upper()}：{format_amount(position.staked)} / "
-                f"{format_amount(position.total)}（{format_ratio(position.staked, position.total)}）"
-            )
-    else:
-        lines.append("• 目前 staked 金額為 0")
-    lines.append(
-        f"• 占全帳戶淨值：{format_ratio(snapshot.spot_staked_value, net_worth)}"
-    )
-
-    lines.extend(["", "🪙 現貨資產"])
+    lines = ["🪙 現貨資產"]
     if not snapshot.spot_positions:
         lines.append("• 目前無餘額")
     for position in snapshot.spot_positions:
@@ -324,26 +294,6 @@ def format_daily_report(snapshot: PortfolioSnapshot) -> str:
                 f"  可用 {format_amount(position.available)}｜鎖定 {format_amount(position.locked)}"
                 f"｜放貸/理財 {format_amount(position.staked)}"
             )
-
-    if snapshot.margin_positions:
-        lines.extend(
-            [
-                "",
-                "⚖️ 槓桿錢包",
-                f"• 資產：{format_money(snapshot.margin_asset_value, snapshot.quote_currency)}",
-                f"• 負債：{format_money(snapshot.margin_debt_value, snapshot.quote_currency)}",
-                "• 淨值："
-                f"{format_money(snapshot.margin_asset_value - snapshot.margin_debt_value, snapshot.quote_currency)}",
-            ]
-        )
-        if snapshot.margin_ad_ratio is not None:
-            lines.append(f"• 資產負債比：{format_decimal(snapshot.margin_ad_ratio, 4)}")
-
-    if snapshot.warnings:
-        lines.extend(["", "⚠️ 資料提醒"])
-        lines.extend(f"• {warning}" for warning in snapshot.warnings)
-
-    lines.extend(["", "估值使用 MAX 最新成交價，實際可變現金額可能不同。"])
     return "\n".join(lines)
 
 

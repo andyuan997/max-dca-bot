@@ -10,6 +10,7 @@ from app.bot import (
     PurchaseResult,
     build_client_oid,
     classify_order,
+    execute_daily_workflow,
     execute_cycle,
     format_purchase_notification,
     run_forever,
@@ -107,6 +108,30 @@ class BotTest(unittest.TestCase):
 
         self.assertEqual(results[0].status, "dry_run")
         client.create_market_buy_order.assert_not_called()
+
+    @patch("app.bot.send_report_with_retries")
+    @patch("app.bot.execute_cycle")
+    def test_workflow_only_sends_success_purchase_notifications(
+        self,
+        cycle: Mock,
+        send_report: Mock,
+    ) -> None:
+        success = PurchaseResult(
+            order=ORDER,
+            status="success",
+            order_id="123",
+            executed_volume=Decimal("0.001"),
+            average_price=Decimal("3000000"),
+        )
+        failed = PurchaseResult(order=ORDER, status="failed")
+        cycle.return_value = [success, failed]
+        telegram = Mock()
+
+        execute_daily_workflow(settings(), Mock(), telegram, STARTED_AT)
+
+        telegram.send_message.assert_called_once()
+        self.assertIn("購買成功", telegram.send_message.call_args.args[0])
+        send_report.assert_called_once_with(settings())
 
     @patch("app.bot.execute_daily_workflow")
     @patch("app.bot.time.sleep", side_effect=RuntimeError("stop after first wait"))
